@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Region } from "@/lib/clevertap/types";
 import { blankAccount, useSavedAccounts } from "@/lib/utils/use-saved-accounts";
@@ -13,6 +13,9 @@ export function useSelectedAccount() {
   const current = accounts.find((a) => a.id === selectedId) ?? accounts[0];
   const patch = (p: Partial<typeof current>) =>
     setAccounts((prev) => prev.map((a) => (a.id === current.id ? { ...a, ...p } : a)));
+  /** Changes any saved account by id (the TAM tracker's Edit dialog uses this) */
+  const update = (id: string, p: Partial<(typeof accounts)[number]>) =>
+    setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...p } : a)));
   /** Deletes the selected saved account (never the last one, so the form always has an account to edit) */
   const remove = () => {
     if (accounts.length <= 1) return;
@@ -25,7 +28,7 @@ export function useSelectedAccount() {
     setAccounts((prev) => [...prev, a]);
     setSelectedId(a.id);
   };
-  return { accounts, current, setSelectedId, patch, remove, add };
+  return { accounts, current, setSelectedId, patch, update, remove, add };
 }
 
 export default function AccountFields({
@@ -35,7 +38,14 @@ export default function AccountFields({
   patch,
   remove,
   add,
-}: ReturnType<typeof useSelectedAccount>) {
+  before,
+  after,
+}: ReturnType<typeof useSelectedAccount> & {
+  /** Extra field(s) shown right before Name (e.g. a parent account) */
+  before?: ReactNode;
+  /** Extra field(s) shown right after Region (e.g. a TAM) */
+  after?: ReactNode;
+}) {
   // Deleting saved credentials can't be undone, so ask first (inline, no pop-up)
   const [confirming, setConfirming] = useState(false);
   const label = current.name.trim() || current.accountId.trim() || "this account";
@@ -99,6 +109,7 @@ export default function AccountFields({
             </div>
           )}
         </div>
+      {before}
       <Label label="Name (optional)">
         <input
           className={inputClass}
@@ -127,6 +138,7 @@ export default function AccountFields({
       <Label label="Region">
         <RegionSelect value={current.region} onChange={(region: Region) => patch({ region })} />
       </Label>
+      {after}
     </>
   );
 }

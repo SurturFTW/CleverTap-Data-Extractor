@@ -22,11 +22,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
     return (
+        // Browser extensions and page-zoom tools add attributes (e.g. style="zoom:1")
+        // to <html>/<body> before React hydrates; ignore those, on these two elements only.
         <html
             lang="en"
             className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+            suppressHydrationWarning
         >
-            <body className="flex min-h-full flex-col">
+            <body className="flex min-h-full flex-col" suppressHydrationWarning>
                 <Analytics />
                 <Header />
                 <main className="flex-1 px-6 py-10">{children}</main>

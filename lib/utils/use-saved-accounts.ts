@@ -8,6 +8,8 @@ export type Account = {
   name: string;
   /** Technical Account Manager who owns this account (used by the TAM tracker) */
   tam?: string;
+  /** Parent account this one belongs to; the TAM tracker groups accounts under it */
+  parent?: string;
   accountId: string;
   passcode: string;
   region: Region;
