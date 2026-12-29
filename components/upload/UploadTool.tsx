@@ -80,7 +80,7 @@ export default function UploadTool() {
     setError(null);
     setOutcome(null);
     if (!current.accountId.trim() || !current.passcode.trim()) {
-      setError("Enter the Account ID and Passcode.");
+      setError("Pick an account that has an Account ID and Passcode (set them on the Accounts page).");
       return null;
     }
     if (!batch.ok) {

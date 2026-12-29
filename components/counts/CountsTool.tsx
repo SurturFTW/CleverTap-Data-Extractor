@@ -64,7 +64,7 @@ export default function CountsTool() {
     );
 
     if (!current.accountId.trim() || !current.passcode.trim())
-      return setError("Enter the Account ID and Passcode.");
+      return setError("Pick an account that has an Account ID and Passcode (set them on the Accounts page).");
     if (names.length === 0) return setError("Add at least one event.");
     if (!fromInt || !toInt) return setError("Pick a valid date range.");
     if (fromInt > toInt) return setError("From date must be on or before To date.");

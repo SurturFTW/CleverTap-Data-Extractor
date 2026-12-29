@@ -28,5 +28,7 @@ export function usePersistentState<T>(key: string, initial: T) {
   }, [key, value, loaded]);
 
   const set = useCallback((v: T | ((prev: T) => T)) => setValue(v), []);
-  return [value, set] as const;
+  // `loaded` is false until the saved value has been read, so a page can avoid
+  // flashing an empty state for data that is just about to appear.
+  return [value, set, loaded] as const;
 }

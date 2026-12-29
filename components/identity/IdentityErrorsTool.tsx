@@ -45,7 +45,7 @@ export default function IdentityErrorsTool() {
         const fromInt = isoToInt(from);
         const toInt = isoToInt(to);
         if (!accountId.trim() || !passcode.trim())
-            return setFormError("Enter the Account ID and Passcode.");
+            return setFormError("Pick an account that has an Account ID and Passcode (set them on the Accounts page).");
         if (!fromInt || !toInt) return setFormError("Pick a valid date range.");
         if (fromInt > toInt)
             return setFormError("From date must be on or before To date.");

@@ -1,144 +1,93 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import type { Region } from "@/lib/clevertap/types";
-import { blankAccount, useSavedAccounts } from "@/lib/utils/use-saved-accounts";
-import { Label, RegionSelect, SecondaryButton, inputClass } from "./ui";
+import { useState } from "react";
+import Link from "next/link";
+import { Plus, Settings2 } from "lucide-react";
+import {
+  NO_ACCOUNT,
+  useAccountList,
+  type Account,
+} from "@/lib/utils/use-saved-accounts";
+import { Label, inputClass } from "./ui";
 
-/** Saved-account picker + editable credentials, shared across report pages. */
+/**
+ * Which saved account a tool page is working with. Accounts themselves are
+ * added, edited, deleted and reordered on the Accounts page; pages only pick one.
+ */
 export function useSelectedAccount() {
-  const [accounts, setAccounts] = useSavedAccounts();
+  const list = useAccountList();
   const [selectedId, setSelectedId] = useState("");
-  const current = accounts.find((a) => a.id === selectedId) ?? accounts[0];
-  const patch = (p: Partial<typeof current>) =>
-    setAccounts((prev) => prev.map((a) => (a.id === current.id ? { ...a, ...p } : a)));
-  /** Changes any saved account by id (the TAM tracker's Edit dialog uses this) */
-  const update = (id: string, p: Partial<(typeof accounts)[number]>) =>
-    setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...p } : a)));
-  /** Deletes the selected saved account (never the last one, so the form always has an account to edit) */
-  const remove = () => {
-    if (accounts.length <= 1) return;
-    setAccounts((prev) => prev.filter((a) => a.id !== current.id));
-    setSelectedId("");
-  };
-  /** Adds an empty account and selects it so its details can be filled in */
-  const add = () => {
-    const a = blankAccount();
-    setAccounts((prev) => [...prev, a]);
-    setSelectedId(a.id);
-  };
-  return { accounts, current, setSelectedId, patch, update, remove, add };
+  const current: Account =
+    list.accounts.find((a) => a.id === selectedId) ?? list.accounts[0] ?? NO_ACCOUNT;
+  return { ...list, current, setSelectedId };
 }
+
+/** How an account is named in a dropdown: "Parent › Name", or just the name. */
+export const accountLabel = (a: Account, i: number) =>
+  `${a.parent?.trim() ? `${a.parent.trim()} › ` : ""}${a.name.trim() || a.accountId || `Account ${i + 1}`}`;
 
 export default function AccountFields({
   accounts,
   current,
+  loaded,
   setSelectedId,
-  patch,
-  remove,
-  add,
-  before,
-  after,
-}: ReturnType<typeof useSelectedAccount> & {
-  /** Extra field(s) shown right before Name (e.g. a parent account) */
-  before?: ReactNode;
-  /** Extra field(s) shown right after Region (e.g. a TAM) */
-  after?: ReactNode;
-}) {
-  // Deleting saved credentials can't be undone, so ask first (inline, no pop-up)
-  const [confirming, setConfirming] = useState(false);
-  const label = current.name.trim() || current.accountId.trim() || "this account";
+}: ReturnType<typeof useSelectedAccount>) {
+  // Don't flash "no accounts" while the saved list is still being read
+  if (!loaded) return <div className="sm:col-span-2" aria-hidden style={{ minHeight: 76 }} />;
+
+  if (accounts.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-4 sm:col-span-2">
+        <p className="text-sm text-gray-700">
+          No saved accounts yet. Add the CleverTap accounts you work with once, then pick one here.
+        </p>
+        <Link
+          href="/accounts"
+          className="flex items-center gap-2 rounded-xl border-2 border-black px-4 py-2 text-sm font-medium text-black transition hover:bg-white"
+        >
+          <Plus size={16} />
+          Add an account
+        </Link>
+      </div>
+    );
+  }
+
+  const details = [
+    current.accountId,
+    current.region,
+    current.tam?.trim() && `TAM ${current.tam.trim()}`,
+  ].filter(Boolean);
 
   return (
-    <>
-      <div className="flex flex-col gap-2 sm:col-span-2">
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <Label label="Saved account">
-                <select
-                  className={inputClass}
-                  value={current.id}
-                  onChange={(e) => {
-                    setSelectedId(e.target.value);
-                    setConfirming(false);
-                  }}
-                >
-                  {accounts.map((a, i) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name || a.accountId || `Account ${i + 1}`}
-                    </option>
-                  ))}
-                </select>
-              </Label>
-            </div>
-            <SecondaryButton
-              onClick={() => {
-                add();
-                setConfirming(false);
-              }}
-            >
-              <Plus size={18} />
-              Add account
-            </SecondaryButton>
-            {accounts.length > 1 && !confirming && (
-              <SecondaryButton onClick={() => setConfirming(true)}>
-                <Trash2 size={18} />
-                Delete
-              </SecondaryButton>
-            )}
-          </div>
-          {confirming && accounts.length > 1 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              <span>
-                Delete <span className="font-semibold">{label}</span> from the saved list? Its
-                passcode is removed from this browser.
-              </span>
-              <span className="ml-auto flex gap-2">
-                <SecondaryButton onClick={() => setConfirming(false)}>Cancel</SecondaryButton>
-                <SecondaryButton
-                  onClick={() => {
-                    remove();
-                    setConfirming(false);
-                  }}
-                >
-                  <Trash2 size={18} />
-                  Yes, delete
-                </SecondaryButton>
-              </span>
-            </div>
+    <div className="flex flex-col gap-2 sm:col-span-2">
+      <Label label="Account">
+        <select
+          className={inputClass}
+          value={current.id}
+          onChange={(e) => setSelectedId(e.target.value)}
+        >
+          {accounts.map((a, i) => (
+            <option key={a.id} value={a.id}>
+              {accountLabel(a, i)}
+            </option>
+          ))}
+        </select>
+      </Label>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
+        <span>
+          <span className="font-mono text-xs">{details.join(" · ")}</span>
+          {!current.passcode.trim() && (
+            <span className="ml-2 text-red-600">· passcode missing</span>
           )}
-        </div>
-      {before}
-      <Label label="Name (optional)">
-        <input
-          className={inputClass}
-          value={current.name}
-          onChange={(e) => patch({ name: e.target.value })}
-          placeholder="e.g. customer or app name"
-        />
-      </Label>
-      <Label label="Account ID">
-        <input
-          className={inputClass}
-          value={current.accountId}
-          onChange={(e) => patch({ accountId: e.target.value })}
-          autoComplete="off"
-        />
-      </Label>
-      <Label label="Passcode">
-        <input
-          className={inputClass}
-          type="password"
-          value={current.passcode}
-          onChange={(e) => patch({ passcode: e.target.value })}
-          autoComplete="off"
-        />
-      </Label>
-      <Label label="Region">
-        <RegionSelect value={current.region} onChange={(region: Region) => patch({ region })} />
-      </Label>
-      {after}
-    </>
+        </span>
+        <Link
+          href="/accounts"
+          className="flex items-center gap-1.5 font-medium text-black underline-offset-2 hover:underline"
+        >
+          <Settings2 size={14} />
+          Manage accounts
+        </Link>
+      </div>
+    </div>
   );
 }

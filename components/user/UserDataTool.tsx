@@ -86,7 +86,7 @@ export default function UserDataTool() {
     } | null {
         setError(null);
         if (!current.accountId.trim() || !current.passcode.trim()) {
-            setError("Enter the Account ID and Passcode.");
+            setError("Pick an account that has an Account ID and Passcode (set them on the Accounts page).");
             return null;
         }
         // Profiles need an identifier; events don't (empty = all users).

@@ -64,7 +64,7 @@ export default function PushImpressionsTool() {
       return setFormError("From date must be on or before To date.");
 
     if (!current.accountId.trim() || !current.passcode.trim())
-      return setFormError("Enter the Account ID and Passcode.");
+      return setFormError("Pick an account that has an Account ID and Passcode (set them on the Accounts page).");
     // Snapshot of the chosen account: the table keeps showing it even if the form changes
     const valid: Account[] = [current];
 

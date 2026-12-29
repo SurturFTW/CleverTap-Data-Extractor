@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, Loader2, Plus, RefreshCw, Users, X } from "lucide-react";
+import { Download, Loader2, RefreshCw, Settings2, Users, X } from "lucide-react";
+import Link from "next/link";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { fetchCount } from "@/lib/clevertap/fetch-count";
 import {
@@ -21,17 +22,14 @@ import {
     quarterRange,
     type Quarter,
 } from "@/lib/utils/quarters";
-import type { Account } from "@/lib/utils/use-saved-accounts";
-import EditAccountDialog from "./EditAccountDialog";
-import ParentSelect from "./ParentSelect";
-import AccountFields, {
-    useSelectedAccount,
-} from "@/components/shared/AccountFields";
+import {
+    useAccountList,
+    type Account,
+} from "@/lib/utils/use-saved-accounts";
+import AccountDialog from "@/components/accounts/AccountDialog";
 import {
     CopyTsvButton,
-    ErrorBanner,
     Label,
-    PrimaryButton,
     inputClass,
     td,
     th,
@@ -43,9 +41,8 @@ const key = (a: Account, q: Quarter) => `${a.id}|${quarterId(q)}`;
 const name = (a: Account) => a.name || a.accountId || "Unnamed";
 
 export default function TamTracker() {
-    // Same account selection as the other tools: pick one saved account
-    const account = useSelectedAccount();
-    const { accounts, current, patch, update } = account;
+    // Every saved account, in the order set on the Accounts page
+    const { accounts, loaded, update } = useAccountList();
     const [snapshots, setSnapshots] = usePersistentState<
         Record<string, QuarterSnapshot>
     >("ct.tam.snapshots", {});
@@ -53,17 +50,9 @@ export default function TamTracker() {
         "ct.tam.audits",
         {},
     );
-    // Accounts added to the table, in the order they were added. Until the user
-    // adds or removes one this is null, and the table falls back to every
-    // account that already has saved data, so earlier fetches still show.
-    const [tracked, setTracked] = usePersistentState<string[] | null>(
-        "ct.tam.rows",
-        null,
-    );
 
     const [tam, setTam] = useState("");
     const [quarter, setQuarter] = useState<Quarter>(currentQuarter);
-    const [formError, setFormError] = useState<string | null>(null);
     const [editing, setEditing] = useState<Account | null>(null);
     // Each account fetches on its own: its progress, error and cancel handle are keyed by account id
     const [progress, setProgress] = useState<
@@ -72,39 +61,22 @@ export default function TamTracker() {
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const controllers = useRef<Record<string, AbortController>>({});
 
-    const rowIds = useMemo(
-        () =>
-            tracked ??
-            Array.from(
-                new Set(
-                    [...Object.keys(snapshots), ...Object.keys(audits)].map(
-                        (k) => k.split("|")[0],
-                    ),
-                ),
-            ),
-        [tracked, snapshots, audits],
-    );
-    const rows = useMemo(
-        () =>
-            rowIds
-                .map((id) => accounts.find((a) => a.id === id))
-                .filter((a): a is Account => !!a),
-        [rowIds, accounts],
-    );
     const tams = useMemo(
         () =>
             Array.from(
                 new Set(
-                    rows.map((a) => a.tam?.trim()).filter(Boolean) as string[],
+                    accounts
+                        .map((a) => a.tam?.trim())
+                        .filter(Boolean) as string[],
                 ),
             ).sort(),
-        [rows],
+        [accounts],
     );
-    const shown = rows.filter((a) => !tam || a.tam?.trim() === tam);
+    const shown = accounts.filter((a) => !tam || a.tam?.trim() === tam);
 
-    // Child accounts grouped under their parent account. Named parents come first,
-    // in the order they were added; accounts without a parent go last. If nobody
-    // has a parent the table stays flat.
+    // Child accounts grouped under their parent account. Parents appear in the
+    // order of their first account in the list; accounts without a parent go
+    // last. If nobody has a parent the table stays flat.
     const groupMap = new Map<string, Account[]>();
     for (const a of shown) {
         const p = a.parent?.trim() ?? "";
@@ -127,17 +99,6 @@ export default function TamTracker() {
         ),
     ).sort();
 
-    const removeRow = (a: Account) =>
-        setTracked(rowIds.filter((id) => id !== a.id));
-
-    /** Adds the selected account to the table; nothing is fetched until its row's Fetch is pressed. */
-    function addToTable() {
-        setFormError(null);
-        if (!current.accountId.trim())
-            return setFormError("Enter the Account ID first.");
-        if (!rowIds.includes(current.id)) setTracked([...rowIds, current.id]);
-    }
-
     /** Fetches the selected quarter for ONE account (10 count calls) and saves its numbers. */
     async function fetchAccount(acct: Account) {
         if (controllers.current[acct.id]) return; // already running
@@ -155,7 +116,7 @@ export default function TamTracker() {
         if (!range) return setError(`${quarterLabel(q)} hasn't started yet.`);
         if (!acct.accountId.trim() || !acct.passcode.trim())
             return setError(
-                "Missing Account ID or Passcode. Select this account above to edit it.",
+                "Missing Account ID or Passcode. Use Edit to add them.",
             );
 
         const creds = {
@@ -292,41 +253,11 @@ export default function TamTracker() {
 
     return (
         <div className="flex flex-col gap-6">
-            <form
-                className="grid gap-4 rounded-xl border border-gray-200 bg-white p-8 shadow-md sm:grid-cols-2"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    addToTable();
-                }}
-            >
+            <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-8 shadow-md sm:grid-cols-2">
                 <h2 className="flex items-center gap-3 text-xl font-semibold text-black sm:col-span-2">
                     <Users size={24} />
                     Quarterly review
                 </h2>
-
-                <AccountFields
-                    {...account}
-                    before={
-                        <Label label="Parent Account (optional)">
-                            <ParentSelect
-                                key={current.id}
-                                value={current.parent ?? ""}
-                                parents={parents}
-                                onChange={(parent) => patch({ parent })}
-                            />
-                        </Label>
-                    }
-                    after={
-                        <Label label="TAM (optional)">
-                            <input
-                                className={inputClass}
-                                value={current.tam ?? ""}
-                                onChange={(e) => patch({ tam: e.target.value })}
-                                placeholder="Name of TAM"
-                            />
-                        </Label>
-                    }
-                />
 
                 <Label label="Year">
                     <input
@@ -373,30 +304,29 @@ export default function TamTracker() {
                     {range
                         ? `Each account's Fetch button gets ${range.from} to ${range.to}${range.partial ? " (quarter in progress, ends yesterday)" : ""}.`
                         : "This quarter hasn't started yet."}{" "}
-                    Results and audit notes are saved in this browser for each
-                    quarter you fetch.
+                    The table lists every saved account in the order set on
+                    the Accounts page. Results and audit notes are saved in
+                    this browser for each quarter you fetch.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2 sm:col-span-2">
-                    <PrimaryButton
-                        type="submit"
-                        disabled={rowIds.includes(current.id)}
-                    >
-                        <Plus size={18} />
-                        {rowIds.includes(current.id)
-                            ? `${name(current)} is in the table`
-                            : `Add ${name(current)} to the table`}
-                    </PrimaryButton>
-                    {shown.length > 0 && <CopyTsvButton rows={tsv} />}
-                </div>
-            </form>
+                {shown.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-3 pt-2 sm:col-span-2">
+                        <CopyTsvButton rows={tsv} />
+                    </div>
+                )}
+            </div>
 
-            {formError && <ErrorBanner>{formError}</ErrorBanner>}
-            {rows.length > 0 && (
+            {loaded && (
                 <div className="-mb-2 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
-                    <span>
-                        {shown.length} account{shown.length === 1 ? "" : "s"} in
-                        the table
+                    <span className="flex items-center gap-3">
+                        {shown.length} account{shown.length === 1 ? "" : "s"}
+                        <Link
+                            href="/accounts"
+                            className="flex items-center gap-1.5 font-medium text-black underline-offset-2 hover:underline"
+                        >
+                            <Settings2 size={14} />
+                            Manage accounts
+                        </Link>
                     </span>
                     {tams.length > 0 && (
                         <label className="flex items-center gap-2">
@@ -450,9 +380,11 @@ export default function TamTracker() {
                                     className={`${td} text-gray-500`}
                                     colSpan={10}
                                 >
-                                    {rows.length > 0 && tam
-                                        ? `No accounts for ${tam}.`
-                                        : "No accounts in the table yet. Select an account above and add it, then press its Fetch button."}
+                                    {!loaded
+                                        ? "Loading accounts…"
+                                        : accounts.length > 0 && tam
+                                          ? `No accounts for ${tam}.`
+                                          : "No accounts yet. Add them on the Accounts page, then press Fetch on each row."}
                                 </td>
                             </tr>
                         )}
@@ -497,15 +429,6 @@ export default function TamTracker() {
                                                         className="text-xs font-normal text-gray-500 underline hover:text-black"
                                                     >
                                                         Edit
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            removeRow(a)
-                                                        }
-                                                        className="text-xs font-normal text-gray-500 underline hover:text-red-600"
-                                                    >
-                                                        Remove from table
                                                     </button>
                                                 </span>
                                             </td>
@@ -658,9 +581,12 @@ export default function TamTracker() {
             </div>
 
             {editing && (
-                <EditAccountDialog
+                <AccountDialog
                     key={editing.id}
+                    title="Edit account"
+                    submitLabel="Save changes"
                     account={editing}
+                    others={accounts.filter((a) => a.id !== editing.id)}
                     parents={parents}
                     onCancel={() => setEditing(null)}
                     onSave={(changes) => {

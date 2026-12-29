@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard } from "lucide-react";
+import { Building2, LayoutDashboard } from "lucide-react";
 
 export default function Header() {
     const pathname = usePathname();
@@ -24,6 +24,17 @@ export default function Header() {
                     </span>
                 </Link>
                 <nav className="flex items-center gap-3">
+                    <Link
+                        href="/accounts"
+                        className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 sm:px-4 ${
+                            pathname === "/accounts"
+                                ? "bg-black text-white"
+                                : "border border-black text-black hover:bg-gray-50"
+                        }`}
+                    >
+                        <Building2 size={16} />
+                        <span className="hidden sm:inline">Accounts</span>
+                    </Link>
                     <Link
                         href="/dashboard"
                         className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 sm:px-4 ${

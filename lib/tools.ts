@@ -1,6 +1,19 @@
-import { BellRing, Hash, Upload, UserCheck, UserSearch } from "lucide-react";
+import {
+    BellRing,
+    Building2,
+    Hash,
+    Upload,
+    UserCheck,
+    UserSearch,
+} from "lucide-react";
 
 export const TOOLS = [
+    {
+        href: "/accounts",
+        label: "Accounts",
+        description: "Add, edit and reorder the CleverTap accounts you use",
+        icon: Building2,
+    },
     {
         href: "/identity-errors",
         label: "Identity Errors",
