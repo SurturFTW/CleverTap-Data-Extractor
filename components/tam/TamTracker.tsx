@@ -6,6 +6,8 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { fetchCount } from "@/lib/clevertap/fetch-count";
 import {
     AUDIT_STATUSES,
+    SALESFORCE_LABELS,
+    salesforceState,
     summarise,
     tamQueries,
     type AuditEntry,
@@ -205,6 +207,9 @@ export default function TamTracker() {
     const statusLabel = (s?: AuditStatus) =>
         AUDIT_STATUSES.find((x) => x.value === (s ?? "not_started"))!.label;
 
+    const sfStateOf = (a: Account) =>
+        salesforceState(snapshots[key(a, quarter)], audits[key(a, quarter)]);
+
     const tsv = (() => {
         const header = [
             "Parent Account",
@@ -219,6 +224,7 @@ export default function TamTracker() {
             "Impression %",
             "Audit status",
             "Audit notes",
+            "Salesforce",
         ];
         const rows = ordered.map((a) => {
             const s = snapshots[key(a, quarter)];
@@ -243,6 +249,7 @@ export default function TamTracker() {
                 s ? fmtPercent(ratio(s.pushImpressions, s.pushSent)) : "",
                 statusLabel(au?.status),
                 au?.notes ?? "",
+                SALESFORCE_LABELS[sfStateOf(a)],
             ];
         });
         return [header, ...rows];
@@ -252,6 +259,8 @@ export default function TamTracker() {
     // Tighter than the shared cell styles so the whole sheet fits without sideways scrolling
     const tdc = td.replace("px-3", "px-2");
     const thc = th.replace("px-3", "px-2");
+
+    const onSalesforce = shown.filter((a) => sfStateOf(a) === "updated");
     const range = quarterRange(quarter);
 
     return (
@@ -330,6 +339,18 @@ export default function TamTracker() {
                             <Settings2 size={14} />
                             Manage accounts
                         </Link>
+                        {shown.length > 0 && (
+                            <span
+                                className={
+                                    onSalesforce.length === shown.length
+                                        ? "font-medium text-green-700"
+                                        : "text-gray-600"
+                                }
+                            >
+                                Salesforce: {onSalesforce.length} of{" "}
+                                {shown.length} updated
+                            </span>
+                        )}
                     </span>
                     {tams.length > 0 && (
                         <label className="flex items-center gap-2">
@@ -365,6 +386,7 @@ export default function TamTracker() {
                                 "Impressions",
                                 "Impression %",
                                 "Audit",
+                                "Salesforce",
                                 "Notes",
                             ].map((h) => (
                                 <th
@@ -381,7 +403,7 @@ export default function TamTracker() {
                             <tr>
                                 <td
                                     className={`${tdc} text-gray-500`}
-                                    colSpan={10}
+                                    colSpan={11}
                                 >
                                     {!loaded
                                         ? "Loading accounts…"
@@ -396,7 +418,7 @@ export default function TamTracker() {
                                 {grouped && (
                                     <tr className="bg-gray-50">
                                         <td
-                                            colSpan={10}
+                                            colSpan={11}
                                             className="px-3 py-2 text-sm font-semibold text-black"
                                         >
                                             {g.parent || "No parent account"}{" "}
@@ -560,6 +582,57 @@ export default function TamTracker() {
                                                         </option>
                                                     ))}
                                                 </select>
+                                            </td>
+                                            <td className={tdc}>
+                                                {(() => {
+                                                    const st = sfStateOf(a);
+                                                    return (
+                                                        <label
+                                                            className="flex cursor-pointer items-start gap-2"
+                                                            title="Tick once Salesforce is updated for this account"
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                className="mt-0.5 h-4 w-4 accent-black"
+                                                                aria-label={`Updated on Salesforce: ${name(a)}`}
+                                                                checked={st === "updated"}
+                                                                onChange={(e) =>
+                                                                    setAudit(a, {
+                                                                        salesforceAt: e.target.checked
+                                                                            ? Date.now()
+                                                                            : undefined,
+                                                                    })
+                                                                }
+                                                            />
+                                                            <span className="text-xs leading-tight">
+                                                                <span
+                                                                    className={
+                                                                        st === "updated"
+                                                                            ? "font-medium text-green-700"
+                                                                            : "font-medium text-amber-600"
+                                                                    }
+                                                                >
+                                                                    {SALESFORCE_LABELS[st]}
+                                                                </span>
+                                                                {st === "updated" && audits[key(a, quarter)]?.salesforceAt && (
+                                                                    <span className="block text-gray-500">
+                                                                        {new Date(
+                                                                            audits[key(a, quarter)]!.salesforceAt!,
+                                                                        ).toLocaleDateString(undefined, {
+                                                                            day: "numeric",
+                                                                            month: "short",
+                                                                        })}
+                                                                    </span>
+                                                                )}
+                                                                {st === "stale" && (
+                                                                    <span className="block text-gray-500">
+                                                                        refetched since
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                        </label>
+                                                    );
+                                                })()}
                                             </td>
                                             <td className={tdc}>
                                                 <input

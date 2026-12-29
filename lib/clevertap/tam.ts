@@ -22,7 +22,38 @@ export const AUDIT_STATUSES: { value: AuditStatus; label: string }[] = [
   { value: "done", label: "Done" },
 ];
 
-export type AuditEntry = { status: AuditStatus; notes: string };
+export type AuditEntry = {
+  status: AuditStatus;
+  notes: string;
+  /** When (ms) this account's numbers were marked as updated on Salesforce */
+  salesforceAt?: number;
+};
+
+/**
+ * Whether Salesforce has been updated for this account and quarter:
+ *  - pending: not marked as updated yet
+ *  - updated: marked as updated
+ *  - stale:   marked as updated, but the numbers were fetched again here since
+ *
+ * A fetch isn't needed to update Salesforce: the numbers can come from the
+ * Push Impressions and Identity Errors pages. The fetch time only matters to
+ * flag a row as stale when newer numbers have shown up after it was ticked.
+ */
+export type SalesforceState = "pending" | "updated" | "stale";
+
+export function salesforceState(
+  snapshot: QuarterSnapshot | undefined,
+  audit: AuditEntry | undefined,
+): SalesforceState {
+  if (!audit?.salesforceAt) return "pending";
+  return snapshot && audit.salesforceAt < snapshot.fetchedAt ? "stale" : "updated";
+}
+
+export const SALESFORCE_LABELS: Record<SalesforceState, string> = {
+  pending: "Pending",
+  updated: "Updated",
+  stale: "Out of date",
+};
 
 /** Total-only push queries plus all identity queries: 10 count calls per account. */
 export function tamQueries(): Keyed[] {
