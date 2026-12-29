@@ -249,6 +249,9 @@ export default function TamTracker() {
     })();
 
     const na = <span className="text-gray-400">–</span>;
+    // Tighter than the shared cell styles so the whole sheet fits without sideways scrolling
+    const tdc = td.replace("px-3", "px-2");
+    const thc = th.replace("px-3", "px-2");
     const range = quarterRange(quarter);
 
     return (
@@ -366,7 +369,7 @@ export default function TamTracker() {
                             ].map((h) => (
                                 <th
                                     key={h}
-                                    className={`${th} whitespace-nowrap`}
+                                    className={`${thc} align-bottom`}
                                 >
                                     {h}
                                 </th>
@@ -377,7 +380,7 @@ export default function TamTracker() {
                         {shown.length === 0 && (
                             <tr>
                                 <td
-                                    className={`${td} text-gray-500`}
+                                    className={`${tdc} text-gray-500`}
                                     colSpan={10}
                                 >
                                     {!loaded
@@ -412,7 +415,7 @@ export default function TamTracker() {
                                     return (
                                         <tr key={a.id}>
                                             <td
-                                                className={`${td} whitespace-nowrap font-medium text-black ${grouped ? "pl-8" : ""}`}
+                                                className={`${tdc} min-w-[8rem] font-medium text-black ${grouped ? "pl-6" : ""}`}
                                             >
                                                 {name(a)}
                                                 {a.tam && (
@@ -433,7 +436,7 @@ export default function TamTracker() {
                                                 </span>
                                             </td>
                                             <td
-                                                className={`${td} whitespace-nowrap`}
+                                                className={`${tdc} whitespace-nowrap`}
                                             >
                                                 {progress[a.id] ? (
                                                     <span className="flex items-center gap-2">
@@ -491,19 +494,19 @@ export default function TamTracker() {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s
                                                     ? fmtNumber(s.identitySet)
                                                     : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s
                                                     ? fmtNumber(
                                                           s.identityErrors,
                                                       )
                                                     : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s
                                                     ? fmtPercent(
                                                           ratio(
@@ -514,17 +517,17 @@ export default function TamTracker() {
                                                       )
                                                     : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s ? fmtNumber(s.pushSent) : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s
                                                     ? fmtNumber(
                                                           s.pushImpressions,
                                                       )
                                                     : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 {s
                                                     ? fmtPercent(
                                                           ratio(
@@ -534,9 +537,9 @@ export default function TamTracker() {
                                                       )
                                                     : na}
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 <select
-                                                    className={`${inputClass} min-w-32 py-1.5 text-sm`}
+                                                    className={`${inputClass} min-w-[6.5rem] !px-2 !py-1.5 !text-sm`}
                                                     value={
                                                         au?.status ??
                                                         "not_started"
@@ -558,9 +561,9 @@ export default function TamTracker() {
                                                     ))}
                                                 </select>
                                             </td>
-                                            <td className={td}>
+                                            <td className={tdc}>
                                                 <input
-                                                    className={`${inputClass} min-w-56 py-1.5 text-sm`}
+                                                    className={`${inputClass} min-w-[9rem] !px-2 !py-1.5 !text-sm`}
                                                     placeholder="Audit notes"
                                                     value={au?.notes ?? ""}
                                                     onChange={(e) =>

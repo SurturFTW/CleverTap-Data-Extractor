@@ -9,6 +9,7 @@ export const metadata = {
 export default function Page() {
   return (
     <ToolPage
+      width="wide"
       title="TAM Tracker"
       subtitle="Quarterly audit, identity error and push impression health for each TAM's accounts"
     >

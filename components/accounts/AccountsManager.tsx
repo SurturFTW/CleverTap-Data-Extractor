@@ -127,8 +127,8 @@ export default function AccountsManager() {
                                 />
                                 <th className={`${th} w-10`}>#</th>
                                 {[
-                                    "Name",
                                     "Parent",
+                                    "Name",
                                     "Account ID",
                                     "Region",
                                     "TAM",
@@ -204,20 +204,18 @@ export default function AccountsManager() {
                                         <td className={`${td} text-gray-500`}>
                                             {i + 1}
                                         </td>
-                                        <td
-                                            className={`${td} whitespace-nowrap font-medium text-black`}
-                                        >
-                                            {a.name.trim() || (
-                                                <span className="font-normal text-gray-400">
+                                        <td className={td}>
+                                            {a.parent?.trim() || (
+                                                <span className="text-gray-400">
                                                     –
                                                 </span>
                                             )}
                                         </td>
                                         <td
-                                            className={`${td} whitespace-nowrap`}
+                                            className={`${td} font-medium text-black`}
                                         >
-                                            {a.parent?.trim() || (
-                                                <span className="text-gray-400">
+                                            {a.name.trim() || (
+                                                <span className="font-normal text-gray-400">
                                                     –
                                                 </span>
                                             )}
@@ -232,9 +230,7 @@ export default function AccountsManager() {
                                         >
                                             {a.region}
                                         </td>
-                                        <td
-                                            className={`${td} whitespace-nowrap`}
-                                        >
+                                        <td className={td}>
                                             {a.tam?.trim() || (
                                                 <span className="text-gray-400">
                                                     –
