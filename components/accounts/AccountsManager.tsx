@@ -4,6 +4,8 @@ import { Fragment, useMemo, useState } from "react";
 import {
     ChevronDown,
     ChevronUp,
+    Eye,
+    EyeOff,
     GripVertical,
     Pencil,
     Plus,
@@ -53,6 +55,10 @@ export default function AccountsManager() {
         { mode: "add" } | { mode: "edit"; id: string } | null
     >(null);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    // Passcodes stay hidden until asked for, and are hidden again on reload: this is
+    // plain view state and is never saved.
+    const [showAll, setShowAll] = useState(false);
+    const [revealed, setRevealed] = useState<Set<string>>(new Set());
     const [dragId, setDragId] = useState<string | null>(null);
     const [overId, setOverId] = useState<string | null>(null);
 
@@ -87,10 +93,23 @@ export default function AccountsManager() {
                             : `${accounts.length} account${accounts.length === 1 ? "" : "s"}. This order is used by the account pickers and the TAM tracker.`}
                     </p>
                 </div>
-                <PrimaryButton onClick={() => setDialog({ mode: "add" })}>
-                    <Plus size={18} />
-                    Add account
-                </PrimaryButton>
+                <div className="flex flex-wrap items-center gap-3">
+                    {accounts.length > 0 && (
+                        <SecondaryButton
+                            onClick={() => {
+                                setShowAll((v) => !v);
+                                setRevealed(new Set()); // "show/hide all" starts everything from the same state
+                            }}
+                        >
+                            {showAll ? <EyeOff size={18} /> : <Eye size={18} />}
+                            {showAll ? "Hide passcodes" : "Show passcodes"}
+                        </SecondaryButton>
+                    )}
+                    <PrimaryButton onClick={() => setDialog({ mode: "add" })}>
+                        <Plus size={18} />
+                        Add account
+                    </PrimaryButton>
+                </div>
             </div>
 
             {accounts.length === 0 ? (
@@ -222,12 +241,52 @@ export default function AccountsManager() {
                                                 </span>
                                             )}
                                         </td>
-                                        <td
-                                            className={`${td} whitespace-nowrap`}
-                                        >
+                                        <td className={td}>
                                             {a.passcode.trim() ? (
-                                                <span className="tracking-widest text-gray-500">
-                                                    ••••••
+                                                <span className="flex items-center gap-2">
+                                                    {showAll !==
+                                                    revealed.has(a.id) ? (
+                                                        <span className="max-w-[16rem] break-all font-mono text-xs text-black">
+                                                            {a.passcode}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="tracking-widest text-gray-500">
+                                                            ••••••
+                                                        </span>
+                                                    )}
+                                                    <IconButton
+                                                        label={`${showAll !== revealed.has(a.id) ? "Hide" : "Show"} passcode for ${label(a)}`}
+                                                        onClick={() =>
+                                                            setRevealed(
+                                                                (prev) => {
+                                                                    const next =
+                                                                        new Set(
+                                                                            prev,
+                                                                        );
+                                                                    if (
+                                                                        next.has(
+                                                                            a.id,
+                                                                        )
+                                                                    )
+                                                                        next.delete(
+                                                                            a.id,
+                                                                        );
+                                                                    else
+                                                                        next.add(
+                                                                            a.id,
+                                                                        );
+                                                                    return next;
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        {showAll !==
+                                                        revealed.has(a.id) ? (
+                                                            <EyeOff size={15} />
+                                                        ) : (
+                                                            <Eye size={15} />
+                                                        )}
+                                                    </IconButton>
                                                 </span>
                                             ) : (
                                                 <span className="text-red-600">

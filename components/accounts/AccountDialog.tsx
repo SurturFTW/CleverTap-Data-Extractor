@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Save } from "lucide-react";
+import { Eye, EyeOff, Save } from "lucide-react";
 import type { Account } from "@/lib/utils/use-saved-accounts";
 import {
   Label,
@@ -46,6 +46,7 @@ export default function AccountDialog({
     tam: account.tam ?? "",
   });
   const titleId = useId();
+  const [showPasscode, setShowPasscode] = useState(false);
   const set = <K extends keyof typeof draft>(k: K, v: (typeof draft)[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
 
@@ -123,13 +124,25 @@ export default function AccountDialog({
             />
           </Label>
           <Label label="Passcode">
-            <input
-              className={inputClass}
-              type="password"
-              value={draft.passcode}
-              onChange={(e) => set("passcode", e.target.value)}
-              autoComplete="off"
-            />
+            <div className="relative">
+              <input
+                className={`${inputClass} pr-12`}
+                type={showPasscode ? "text" : "password"}
+                value={draft.passcode}
+                onChange={(e) => set("passcode", e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button
+                type="button"
+                aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+                title={showPasscode ? "Hide passcode" : "Show passcode"}
+                onClick={() => setShowPasscode((v) => !v)}
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center text-gray-500 hover:text-black"
+              >
+                {showPasscode ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </Label>
           <Label label="Region">
             <RegionSelect value={draft.region} onChange={(r) => set("region", r)} />
